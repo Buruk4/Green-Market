@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 50" fill="none">
+  <!-- Leaf icon -->
+  <g transform="translate(5, 5)">
+    <path d="M18 4C18 4 8 8 4 16C0 24 2 32 6 36C10 40 18 42 26 38C34 34 38 24 34 16C30 8 18 4 18 4Z" fill="#10B981" opacity="0.9"/>
+    <path d="M18 4C18 4 12 18 8 28" stroke="#065F46" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <path d="M13 14C16 16 18 20 18 24" stroke="#065F46" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+    <path d="M22 10C20 14 18 18 18 24" stroke="#065F46" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+  </g>
+  <!-- Text -->
+  <text x="48" y="22" font-family="Inter, sans-serif" font-weight="800" font-size="18" fill="#1F2937">Green</text>
+  <text x="48" y="42" font-family="Inter, sans-serif" font-weight="800" font-size="18" fill="#10B981">Market</text>
+</svg>

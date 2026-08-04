@@ -1,0 +1,110 @@
+/* --- Order Confirmation Screen --- */
+.confirmation-screen {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: linear-gradient(180deg, var(--green-50) 0%, var(--bg-main) 100%);
+}
+
+.confirmation-screen__content {
+  width: 100%;
+  max-width: 360px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* Animated Checkmark */
+.confirmation-screen__check-circle {
+  width: 80px;
+  height: 80px;
+  margin-bottom: 28px;
+}
+
+.confirmation-screen__circle {
+  stroke-dasharray: 160;
+  stroke-dashoffset: 160;
+  animation: circle-draw 0.6s ease-out 0.2s forwards;
+}
+
+.confirmation-screen__check {
+  stroke-dasharray: 48;
+  stroke-dashoffset: 48;
+  animation: checkmark 0.4s ease-out 0.7s forwards;
+}
+
+@keyframes circle-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+.confirmation-screen__title {
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  margin-bottom: 12px;
+}
+
+.confirmation-screen__message {
+  font-size: 0.95rem;
+  color: var(--text-secondary);
+  line-height: 1.6;
+  margin-bottom: 24px;
+}
+
+.confirmation-screen__message strong {
+  color: var(--text-primary);
+}
+
+.confirmation-screen__info {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px 16px;
+  background: var(--green-50);
+  border: 1px solid var(--green-200);
+  border-radius: var(--radius-md);
+  margin-bottom: 32px;
+  text-align: left;
+}
+
+.confirmation-screen__info span {
+  font-size: 0.85rem;
+  color: var(--green-800);
+  line-height: 1.5;
+}
+
+.confirmation-screen__btn {
+  width: 100%;
+  padding: 16px;
+  border-radius: var(--radius-full);
+  background: var(--primary-gradient);
+  color: var(--text-on-primary);
+  font-weight: 700;
+  font-size: 0.95rem;
+  transition: all var(--transition-fast);
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
+  margin-bottom: 12px;
+}
+
+.confirmation-screen__btn:hover {
+  background: var(--primary-gradient-hover);
+  box-shadow: 0 6px 20px rgba(16, 185, 129, 0.45);
+  transform: translateY(-1px);
+}
+
+.confirmation-screen__close {
+  padding: 12px 32px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  border-radius: var(--radius-full);
+  transition: all var(--transition-fast);
+}
+
+.confirmation-screen__close:hover {
+  color: var(--text-primary);
+  background: var(--gray-100);
+}
