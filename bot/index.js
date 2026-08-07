@@ -6,28 +6,8 @@ const bot = new Telegraf(process.env.BOT_TOKEN);
 const MINI_APP_URL = process.env.MINI_APP_URL;
 const ADMIN_CHAT_ID = String(process.env.SELLER_TELEGRAM_ID || '');
 
-// Safely load Product model from server models
-let Product;
-try {
-  Product = require(path.join(__dirname, '../server/models/Product'));
-} catch (err) {
-  try {
-    const mongoose = require('mongoose');
-    const productSchema = new mongoose.Schema({
-      name: { type: String, required: true },
-      price: { type: Number, required: true },
-      currency: { type: String, default: 'Br' },
-      category: { type: String, required: true, index: true },
-      images: { type: [String], default: [] },
-      description: String,
-      inStock: { type: Boolean, default: true },
-      createdAt: { type: Date, default: Date.now },
-    });
-    Product = mongoose.models.Product || mongoose.model('Product', productSchema);
-  } catch (e) {
-    console.warn('⚠️ Product model could not be loaded in bot:', e.message);
-  }
-}
+// Require Product model directly from server/models/Product
+const Product = require(path.join(__dirname, '../server/models/Product'));
 
 // Admin wizard sessions map
 const adminSessions = new Map();
@@ -37,40 +17,37 @@ function isAdmin(ctx) {
   return userId === ADMIN_CHAT_ID;
 }
 
-// Connect to MongoDB if running standalone
-if (process.env.MONGODB_URI && require.main === module) {
-  try {
-    const mongoose = require(path.join(__dirname, '../server/node_modules/mongoose'));
-    if (mongoose.connection.readyState === 0) {
-      mongoose.connect(process.env.MONGODB_URI)
-        .then(() => console.log('✅ Bot connected to MongoDB'))
-        .catch((err) => console.error('❌ Bot MongoDB connection error:', err.message));
-    }
-  } catch (e) {
-    // Ignore if running standalone without separate install
-  }
-}
-
-// Set up bot commands
+// Configure commands scoping:
+// Global commands for regular users (only /start)
 bot.telegram.setMyCommands([
   { command: 'start', description: 'Open Click Addis Store' },
-  { command: 'addproduct', description: 'Admin: Add a new product' },
-  { command: 'cancel', description: 'Cancel current action' },
 ]).catch(() => {});
 
-// /start command
-bot.command('start', async (ctx) => {
-  await ctx.reply("Let's get started ;)");
-  
-  const keyboard = [[{ text: '🛒 View Store', web_app: { url: MINI_APP_URL } }]];
-  
+// Admin commands scope (shows /addproduct only for the admin chat)
+if (ADMIN_CHAT_ID && !isNaN(Number(ADMIN_CHAT_ID))) {
+  bot.telegram.setMyCommands([
+    { command: 'start', description: 'Open Click Addis Store' },
+    { command: 'addproduct', description: 'Admin: Add a new product' },
+    { command: 'cancel', description: 'Cancel current action' },
+  ], { scope: { type: 'chat', chat_id: Number(ADMIN_CHAT_ID) } }).catch(() => {});
+}
+
+// Helper to handle /start command logic
+async function handleStart(ctx) {
+  // Clear any existing session for this chat
+  adminSessions.delete(ctx.chat.id);
+
   const isUserAdmin = isAdmin(ctx);
+
+  await ctx.reply("Let's get started ;)");
 
   await ctx.reply(
     "Welcome to Click Addis - ክሊክ አዲሰ! 🛒\n\nBrowse our latest electronics and place an order — no payment needed here, our team will contact you to confirm.\n\nOne Click For All Your Electronics",
     {
       reply_markup: {
-        inline_keyboard: keyboard,
+        inline_keyboard: [[
+          { text: '🛒 View Store', web_app: { url: MINI_APP_URL } }
+        ]]
       }
     }
   );
@@ -83,10 +60,15 @@ bot.command('start', async (ctx) => {
       ]).resize()
     );
   }
-});
+}
+
+// Trigger /start every time it is hitted or sent
+bot.command('start', handleStart);
+bot.hears(/^\/start/i, handleStart);
 
 // Abort /cancel
 bot.command('cancel', async (ctx) => {
+  if (!isAdmin(ctx)) return;
   if (adminSessions.has(ctx.chat.id)) {
     adminSessions.delete(ctx.chat.id);
     await ctx.reply('❌ Product creation cancelled.');
@@ -95,10 +77,10 @@ bot.command('cancel', async (ctx) => {
   }
 });
 
-// Start Add Product Wizard
+// Start Add Product Wizard — Admin only
 async function startAddProductWizard(ctx) {
   if (!isAdmin(ctx)) {
-    return ctx.reply('⚠️ Access denied. Only the store admin can add products.');
+    return;
   }
 
   adminSessions.set(ctx.chat.id, { step: 'NAME', data: {} });
@@ -111,6 +93,7 @@ async function startAddProductWizard(ctx) {
 
 bot.command('addproduct', startAddProductWizard);
 bot.hears('➕ Add Product', startAddProductWizard);
+
 bot.hears('🛒 Open Store', (ctx) => {
   ctx.reply('Click below to open Click Addis Store:', {
     reply_markup: {
@@ -121,6 +104,7 @@ bot.hears('🛒 Open Store', (ctx) => {
 
 // Category callback buttons
 bot.action(/^cat_(.+)$/, async (ctx) => {
+  if (!isAdmin(ctx)) return;
   const session = adminSessions.get(ctx.chat.id);
   if (!session || session.step !== 'CATEGORY') return;
 
@@ -137,6 +121,7 @@ bot.action(/^cat_(.+)$/, async (ctx) => {
 
 // Photo handler for Step 5
 bot.on('photo', async (ctx) => {
+  if (!isAdmin(ctx)) return;
   const session = adminSessions.get(ctx.chat.id);
   if (!session || session.step !== 'IMAGE') return;
 
@@ -160,6 +145,8 @@ bot.on('text', async (ctx, next) => {
 
   // Skip commands
   if (text.startsWith('/')) return next();
+
+  if (!isAdmin(ctx)) return next();
 
   const session = adminSessions.get(ctx.chat.id);
   if (!session) return next();
@@ -238,12 +225,6 @@ bot.on('text', async (ctx, next) => {
 
 // Helper to save product to MongoDB
 async function saveProductFromSession(ctx, session) {
-  if (!Product) {
-    await ctx.reply('❌ Database model not ready. Please try again later.');
-    adminSessions.delete(ctx.chat.id);
-    return;
-  }
-
   try {
     const productData = {
       name: session.data.name,
@@ -297,13 +278,3 @@ Reply directly or call to confirm.
 }
 
 module.exports = { bot, notifySeller };
-
-// Launch bot if run directly
-if (require.main === module) {
-  bot.launch()
-    .then(() => console.log('🤖 Click Addis admin bot is running!'))
-    .catch((err) => console.error('Bot launch failed:', err));
-
-  process.once('SIGINT', () => bot.stop('SIGINT'));
-  process.once('SIGTERM', () => bot.stop('SIGTERM'));
-}

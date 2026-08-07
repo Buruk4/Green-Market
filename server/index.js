@@ -38,7 +38,7 @@ mongoose.connect(process.env.MONGODB_URI)
     // --- Configure Telegram Bot ---
     if (process.env.BOT_TOKEN && process.env.BOT_TOKEN !== 'your_bot_token_here') {
       try {
-        const { bot } = require('../bot/index');
+        const { bot } = require('./bot');
 
         // Render provides RENDER_EXTERNAL_URL (e.g. https://green-market-api.onrender.com)
         const WEBHOOK_DOMAIN = process.env.RENDER_EXTERNAL_URL;

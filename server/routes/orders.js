@@ -1,47 +1,10 @@
 const express = require('express');
 const router = express.Router();
-const { Telegraf } = require('telegraf');
 const Order = require('../models/Order');
 const User = require('../models/User');
 const Product = require('../models/Product');
 const { verifyTelegram } = require('../middleware/verifyTelegram');
-
-// Initialize a lightweight Telegraf instance just for sending messages
-const bot = new Telegraf(process.env.BOT_TOKEN || 'placeholder');
-const ADMIN_CHAT_ID = process.env.SELLER_TELEGRAM_ID;
-
-// Notify seller on Telegram
-async function notifySeller(order, user) {
-  if (!ADMIN_CHAT_ID || !process.env.BOT_TOKEN || process.env.BOT_TOKEN === 'your_bot_token_here') {
-    console.log('⚠️  Seller notification skipped (no BOT_TOKEN or SELLER_TELEGRAM_ID configured)');
-    return;
-  }
-
-  const itemLines = order.items
-    .map(item => `  • ${item.productName} x${item.quantity} — ${item.price * item.quantity} Br`)
-    .join('\n');
-
-  const message = `
-🛒 New Order — ${order.totalPrice} Br
-
-${itemLines}
-
-Buyer: ${user.firstName}${user.username ? ` (@${user.username})` : ''}
-Phone: ${order.phone}
-${order.email ? `Email: ${order.email}` : ''}
-Pickup Address: ${order.pickupAddress}
-${order.note ? `Note: ${order.note}` : ''}
-
-Reply directly or call to confirm.
-  `.trim();
-
-  try {
-    await bot.telegram.sendMessage(ADMIN_CHAT_ID, message);
-    console.log('✅ Seller notified');
-  } catch (err) {
-    console.error('❌ Failed to notify seller:', err.message);
-  }
-}
+const { notifySeller } = require('../bot');
 
 // Validation helpers
 function isValidPhone(phone) {
