@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef, useCallback } from 'react';
 import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
 import './ProductDetailScreen.css';
@@ -6,8 +6,14 @@ import './ProductDetailScreen.css';
 export default function ProductDetailScreen({ product, onBack, onBuyNow, onCartClick }) {
   const [currentImage, setCurrentImage] = useState(0);
   const [addedToCart, setAddedToCart] = useState(false);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+
   const { addItem, itemCount } = useCart();
   const { isWishlisted, toggleWishlist } = useWishlist();
+
+  // Swipe gesture tracking
+  const touchStartX = useRef(0);
+  const touchEndX = useRef(0);
 
   const liked = isWishlisted(product._id);
 
@@ -33,17 +39,94 @@ export default function ProductDetailScreen({ product, onBack, onBuyNow, onCartC
     }
   };
 
+  // Image Navigation
+  const nextImage = useCallback(() => {
+    setCurrentImage(prev => (prev + 1) % images.length);
+  }, [images.length]);
+
+  const prevImage = useCallback(() => {
+    setCurrentImage(prev => (prev - 1 + images.length) % images.length);
+  }, [images.length]);
+
+  // Touch Swipe Handlers
+  const handleTouchStart = (e) => {
+    touchStartX.current = e.targetTouches[0].clientX;
+  };
+
+  const handleTouchMove = (e) => {
+    touchEndX.current = e.targetTouches[0].clientX;
+  };
+
+  const handleTouchEnd = () => {
+    if (!touchStartX.current || !touchEndX.current) return;
+    const diff = touchStartX.current - touchEndX.current;
+    const minSwipeDistance = 40;
+
+    if (diff > minSwipeDistance) {
+      // Swiped left -> next image
+      nextImage();
+    } else if (diff < -minSwipeDistance) {
+      // Swiped right -> prev image
+      prevImage();
+    }
+
+    touchStartX.current = 0;
+    touchEndX.current = 0;
+  };
+
   return (
     <div className="product-detail animate-fade-in">
       {/* Image Carousel */}
-      <div className="product-detail__carousel">
+      <div
+        className="product-detail__carousel"
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
+      >
         <img
           src={images[currentImage]}
           alt={product.name}
           className="product-detail__main-image"
+          onClick={() => setLightboxOpen(true)}
+          title="Tap to expand"
         />
 
-        {/* Overlay buttons */}
+        {/* Tap to expand badge */}
+        <div className="product-detail__expand-badge" onClick={() => setLightboxOpen(true)}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <polyline points="15 3 21 3 21 9" />
+            <polyline points="9 21 3 21 3 15" />
+            <line x1="21" y1="3" x2="14" y2="10" />
+            <line x1="3" y1="21" x2="10" y2="14" />
+          </svg>
+          Tap to expand
+        </div>
+
+        {/* Arrow Controls */}
+        {images.length > 1 && (
+          <>
+            <button
+              className="product-detail__arrow left"
+              onClick={(e) => { e.stopPropagation(); prevImage(); }}
+              aria-label="Previous image"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                <polyline points="15 18 9 12 15 6" />
+              </svg>
+            </button>
+            <button
+              className="product-detail__arrow right"
+              onClick={(e) => { e.stopPropagation(); nextImage(); }}
+              aria-label="Next image"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
+            </button>
+          </>
+        )}
+
+        {/* Top Overlay buttons */}
         <button className="product-detail__overlay-btn back" onClick={onBack} aria-label="Go back">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
             <polyline points="15 18 9 12 15 6" />
@@ -89,7 +172,7 @@ export default function ProductDetailScreen({ product, onBack, onBuyNow, onCartC
         )}
       </div>
 
-      {/* Thumbnails */}
+      {/* Thumbnails row */}
       {images.length > 1 && (
         <div className="product-detail__thumbnails">
           {images.map((img, i) => (
@@ -98,7 +181,7 @@ export default function ProductDetailScreen({ product, onBack, onBuyNow, onCartC
               className={`product-detail__thumb ${i === currentImage ? 'active' : ''}`}
               onClick={() => setCurrentImage(i)}
             >
-              <img src={img} alt={`${product.name} ${i + 1}`} />
+              <img src={img} alt={`${product.name} thumbnail ${i + 1}`} />
             </button>
           ))}
         </div>
@@ -136,6 +219,55 @@ export default function ProductDetailScreen({ product, onBack, onBuyNow, onCartC
           Buy Now · Br{product.price.toLocaleString()}
         </button>
       </div>
+
+      {/* Fullscreen Lightbox Modal */}
+      {lightboxOpen && (
+        <div className="lightbox-modal animate-fade-in" onClick={() => setLightboxOpen(false)}>
+          <div className="lightbox-modal__header">
+            <span className="lightbox-modal__title">{product.name} ({currentImage + 1}/{images.length})</span>
+            <button 
+              className="lightbox-modal__close" 
+              onClick={() => setLightboxOpen(false)} 
+              aria-label="Close fullscreen view"
+            >
+              ✕
+            </button>
+          </div>
+
+          <div 
+            className="lightbox-modal__body" 
+            onClick={(e) => e.stopPropagation()}
+            onTouchStart={handleTouchStart}
+            onTouchMove={handleTouchMove}
+            onTouchEnd={handleTouchEnd}
+          >
+            <img
+              src={images[currentImage]}
+              alt={product.name}
+              className="lightbox-modal__image animate-scale-in"
+            />
+
+            {images.length > 1 && (
+              <>
+                <button
+                  className="lightbox-modal__arrow left"
+                  onClick={prevImage}
+                  aria-label="Previous image"
+                >
+                  ‹
+                </button>
+                <button
+                  className="lightbox-modal__arrow right"
+                  onClick={nextImage}
+                  aria-label="Next image"
+                >
+                  ›
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

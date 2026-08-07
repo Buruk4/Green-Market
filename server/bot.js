@@ -14,12 +14,10 @@ function isAdmin(ctx) {
 }
 
 // Configure commands scoping:
-// Global commands for regular users (only /start)
 bot.telegram.setMyCommands([
   { command: 'start', description: 'Open Click Addis Store' },
 ]).catch(() => {});
 
-// Admin commands scope (shows /addproduct only for the admin chat)
 if (ADMIN_CHAT_ID && !isNaN(Number(ADMIN_CHAT_ID))) {
   bot.telegram.setMyCommands([
     { command: 'start', description: 'Open Click Addis Store' },
@@ -30,9 +28,7 @@ if (ADMIN_CHAT_ID && !isNaN(Number(ADMIN_CHAT_ID))) {
 
 // Helper to handle /start command logic
 async function handleStart(ctx) {
-  // Clear any existing session for this chat
   adminSessions.delete(ctx.chat.id);
-
   const isUserAdmin = isAdmin(ctx);
 
   await ctx.reply("Let's get started ;)");
@@ -58,11 +54,9 @@ async function handleStart(ctx) {
   }
 }
 
-// Trigger /start every time it is hitted or sent
 bot.command('start', handleStart);
 bot.hears(/^\/start/i, handleStart);
 
-// Abort /cancel
 bot.command('cancel', async (ctx) => {
   if (!isAdmin(ctx)) return;
   if (adminSessions.has(ctx.chat.id)) {
@@ -75,11 +69,9 @@ bot.command('cancel', async (ctx) => {
 
 // Start Add Product Wizard — Admin only
 async function startAddProductWizard(ctx) {
-  if (!isAdmin(ctx)) {
-    return;
-  }
+  if (!isAdmin(ctx)) return;
 
-  adminSessions.set(ctx.chat.id, { step: 'NAME', data: {} });
+  adminSessions.set(ctx.chat.id, { step: 'NAME', data: { images: [] } });
 
   await ctx.reply(
     "📦 *Add New Product (Step 1/5)*\n\nPlease enter the *Product Name*:\n(or type /cancel to abort)",
@@ -110,12 +102,33 @@ bot.action(/^cat_(.+)$/, async (ctx) => {
 
   await ctx.answerCbQuery(`Selected: ${category}`);
   await ctx.reply(
-    `✅ Category set to *${category}*\n\n*Step 4/5*: Enter *Description*:\n(or send 'skip' to leave empty)`,
+    `✅ Category set to *${category}*\n\n*Step 4/5*: Enter *Description*:\n(or type 'skip' to leave empty)`,
     { parse_mode: 'Markdown' }
   );
 });
 
-// Photo handler for Step 5
+// Done photos callback button
+bot.action('done_photos', async (ctx) => {
+  if (!isAdmin(ctx)) return;
+  const session = adminSessions.get(ctx.chat.id);
+  if (!session || session.step !== 'IMAGE') return;
+
+  await ctx.answerCbQuery();
+  await saveProductFromSession(ctx, session);
+});
+
+// Clear photos callback button
+bot.action('clear_photos', async (ctx) => {
+  if (!isAdmin(ctx)) return;
+  const session = adminSessions.get(ctx.chat.id);
+  if (!session || session.step !== 'IMAGE') return;
+
+  session.data.images = [];
+  await ctx.answerCbQuery('Photos cleared');
+  await ctx.reply('🗑️ All uploaded photos cleared. Send new photos or paste image URLs:');
+});
+
+// Photo handler for Step 5 — supports MULTIPLE photos
 bot.on('photo', async (ctx) => {
   if (!isAdmin(ctx)) return;
   const session = adminSessions.get(ctx.chat.id);
@@ -126,11 +139,26 @@ bot.on('photo', async (ctx) => {
     const fileLink = await ctx.telegram.getFileLink(photo.file_id);
     const imageUrl = fileLink.href;
 
-    session.data.images = [imageUrl];
-    await saveProductFromSession(ctx, session);
+    if (!Array.isArray(session.data.images)) {
+      session.data.images = [];
+    }
+    session.data.images.push(imageUrl);
+
+    const count = session.data.images.length;
+
+    await ctx.reply(
+      `📸 *Photo #${count} added!*\n\nYou can send *more photos* or click *Done Uploading* when finished:`,
+      {
+        parse_mode: 'Markdown',
+        ...Markup.inlineKeyboard([
+          [Markup.button.callback(`✅ Done Uploading (${count} photo${count === 1 ? '' : 's'})`, 'done_photos')],
+          [Markup.button.callback('🗑️ Clear Photos', 'clear_photos')],
+        ])
+      }
+    );
   } catch (err) {
     console.error('Error handling photo:', err);
-    await ctx.reply('❌ Failed to process image. Please send an image URL as text or try another photo.');
+    await ctx.reply('❌ Failed to process image. Please try again.');
   }
 });
 
@@ -140,7 +168,6 @@ bot.on('text', async (ctx, next) => {
 
   // Skip commands
   if (text.startsWith('/')) return next();
-
   if (!isAdmin(ctx)) return next();
 
   const session = adminSessions.get(ctx.chat.id);
@@ -193,22 +220,41 @@ bot.on('text', async (ctx, next) => {
     case 'DESCRIPTION': {
       session.data.description = text.toLowerCase() === 'skip' ? '' : text;
       session.step = 'IMAGE';
+      session.data.images = [];
+
       await ctx.reply(
-        `✅ Description saved.\n\n*Step 5/5*: Send a *Photo* of the product OR paste an *Image URL*:`,
-        { parse_mode: 'Markdown' }
+        `✅ Description saved.\n\n*Step 5/5*: Send one or *multiple Photos* for the product!\n\n(Or paste image URLs. When finished, send 'done' or tap the button)`,
+        {
+          parse_mode: 'Markdown',
+          ...Markup.inlineKeyboard([
+            [Markup.button.callback('Skip / Default Image', 'done_photos')],
+          ])
+        }
       );
       break;
     }
 
     case 'IMAGE': {
-      if (text.startsWith('http://') || text.startsWith('https://')) {
-        session.data.images = [text];
+      if (text.toLowerCase() === 'done') {
         await saveProductFromSession(ctx, session);
-      } else if (text.toLowerCase() === 'skip') {
+      } else if (text.startsWith('http://') || text.startsWith('https://')) {
+        if (!Array.isArray(session.data.images)) session.data.images = [];
+        session.data.images.push(text);
+        const count = session.data.images.length;
+        await ctx.reply(
+          `🔗 *Image URL #${count} added!*\nSend more photos/URLs or tap *Done Uploading*:`,
+          {
+            parse_mode: 'Markdown',
+            ...Markup.inlineKeyboard([
+              [Markup.button.callback(`✅ Done Uploading (${count} image${count === 1 ? '' : 's'})`, 'done_photos')],
+            ])
+          }
+        );
+      } else if (text.toLowerCase() === 'skip' && (!session.data.images || session.data.images.length === 0)) {
         session.data.images = ['https://via.placeholder.com/600x600?text=No+Image'];
         await saveProductFromSession(ctx, session);
       } else {
-        await ctx.reply('Please send a photo or a valid image URL starting with http:// or https://');
+        await ctx.reply("Send a photo, an image URL, or send 'done' to complete.");
       }
       break;
     }
@@ -221,12 +267,16 @@ bot.on('text', async (ctx, next) => {
 // Helper to save product to MongoDB
 async function saveProductFromSession(ctx, session) {
   try {
+    const images = (session.data.images && session.data.images.length > 0)
+      ? session.data.images
+      : ['https://via.placeholder.com/600x600?text=No+Image'];
+
     const productData = {
       name: session.data.name,
       price: session.data.price,
       currency: 'Br',
       category: session.data.category || 'General',
-      images: session.data.images || ['https://via.placeholder.com/600x600?text=No+Image'],
+      images,
       description: session.data.description || '',
       inStock: true,
     };
@@ -239,6 +289,7 @@ async function saveProductFromSession(ctx, session) {
       `📦 *Name*: ${newProduct.name}\n` +
       `💰 *Price*: Br ${newProduct.price.toLocaleString()}\n` +
       `🏷️ *Category*: ${newProduct.category}\n` +
+      `🖼️ *Photos*: ${newProduct.images.length} uploaded\n` +
       `📝 *Description*: ${newProduct.description || 'None'}\n\n` +
       `It is now live in the Click Addis store! 🛒`,
       { parse_mode: 'Markdown' }
