@@ -1,18 +1,20 @@
 import { useState, useCallback, memo } from 'react';
+import { useWishlist } from '../context/WishlistContext';
 import './ProductCard.css';
 
 function ProductCard({ product, onSelect }) {
   const [imgLoaded, setImgLoaded] = useState(false);
-  const [liked, setLiked] = useState(false);
+  const { isWishlisted, toggleWishlist } = useWishlist();
 
+  const liked = isWishlisted(product._id);
   const mainImage = product.images?.[0] || 'https://via.placeholder.com/300x300?text=No+Image';
 
   const handleImgLoad = useCallback(() => setImgLoaded(true), []);
 
   const handleLike = useCallback((e) => {
     e.stopPropagation();
-    setLiked(prev => !prev);
-  }, []);
+    toggleWishlist(product._id);
+  }, [toggleWishlist, product._id]);
 
   const handleSelect = useCallback(() => onSelect(product), [onSelect, product]);
 

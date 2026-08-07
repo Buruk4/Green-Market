@@ -1,17 +1,28 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import './OrderScreen.css';
 
 export default function OrderScreen({ onBack, onOrderComplete }) {
-  const { initData, tg } = useAuth();
+  const { initData, tg, user } = useAuth();
   const { items, totalPrice, clearCart } = useCart();
-  const [phone, setPhone] = useState('');
-  const [pickupAddress, setPickupAddress] = useState('');
+  
+  // Pre-fill phone and pickup address from user profile if available
+  const [phone, setPhone] = useState(user?.pickupPhone || '');
+  const [pickupAddress, setPickupAddress] = useState(user?.pickupAddress || '');
   const [email, setEmail] = useState('');
   const [note, setNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (user?.pickupPhone && !phone) {
+      setPhone(user.pickupPhone);
+    }
+    if (user?.pickupAddress && !pickupAddress) {
+      setPickupAddress(user.pickupAddress);
+    }
+  }, [user]);
 
   const handleRequestContact = useCallback(() => {
     if (tg?.requestContact) {
@@ -23,16 +34,42 @@ export default function OrderScreen({ onBack, onOrderComplete }) {
     }
   }, [tg]);
 
+  const validateInputs = () => {
+    const trimmedPhone = phone.trim();
+    const trimmedAddress = pickupAddress.trim();
+    const trimmedEmail = email.trim();
+
+    if (!trimmedPhone) {
+      return 'Phone number is required';
+    }
+    
+    // Ethiopian & standard phone format check
+    const cleanPhone = trimmedPhone.replace(/[\s\-()]/g, '');
+    const isETFormat = /^(\+251|0)[79]\d{8}$/.test(cleanPhone);
+    const isGeneralFormat = /^\+?\d{9,13}$/.test(cleanPhone);
+
+    if (!isETFormat && !isGeneralFormat) {
+      return 'Please enter a valid phone number (e.g. 0912345678 or +251912345678)';
+    }
+
+    if (!trimmedAddress) {
+      return 'Pickup address is required';
+    }
+
+    if (trimmedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      return 'Please enter a valid email address';
+    }
+
+    return null;
+  };
+
   const handleSubmit = useCallback(async (e) => {
     e.preventDefault();
     setError('');
 
-    if (!phone.trim()) {
-      setError('Phone number is required');
-      return;
-    }
-    if (!pickupAddress.trim()) {
-      setError('Pickup address is required');
+    const valError = validateInputs();
+    if (valError) {
+      setError(valError);
       return;
     }
 
@@ -104,15 +141,24 @@ export default function OrderScreen({ onBack, onOrderComplete }) {
           💡 No payment needed now — we'll share your order with the seller, and they'll contact you directly to confirm and arrange payment/delivery.
         </div>
 
+        {user?.pickupAddress && (
+          <div className="order-screen__default-notice">
+            ✓ Auto-filled your saved default address and phone from profile. You can edit them below.
+          </div>
+        )}
+
         <div className="order-screen__field">
-          <label className="order-screen__label">PHONE NUMBER</label>
+          <label className="order-screen__label">PHONE NUMBER *</label>
           <div className="order-screen__input-wrap">
             <input
               type="tel"
               className="order-screen__input"
-              placeholder="09..."
+              placeholder="0912345678"
               value={phone}
-              onChange={(e) => setPhone(e.target.value)}
+              onChange={(e) => {
+                setPhone(e.target.value);
+                if (error) setError('');
+              }}
               required
             />
             <button
@@ -129,13 +175,16 @@ export default function OrderScreen({ onBack, onOrderComplete }) {
         </div>
 
         <div className="order-screen__field">
-          <label className="order-screen__label">PICKUP ADDRESS</label>
+          <label className="order-screen__label">PICKUP ADDRESS *</label>
           <input
             type="text"
             className="order-screen__input"
-            placeholder="Enter your pickup address"
+            placeholder="Enter your pickup address (e.g. Bole Atlas, Addis Ababa)"
             value={pickupAddress}
-            onChange={(e) => setPickupAddress(e.target.value)}
+            onChange={(e) => {
+              setPickupAddress(e.target.value);
+              if (error) setError('');
+            }}
             required
           />
         </div>
@@ -147,7 +196,10 @@ export default function OrderScreen({ onBack, onOrderComplete }) {
             className="order-screen__input"
             placeholder="you@example.com"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              if (error) setError('');
+            }}
           />
         </div>
 

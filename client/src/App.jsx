@@ -1,6 +1,7 @@
 import { useState, useCallback } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
+import { WishlistProvider } from './context/WishlistContext';
 import ConsentScreen from './screens/ConsentScreen';
 import StoreScreen from './screens/StoreScreen';
 import ProductDetailScreen from './screens/ProductDetailScreen';
@@ -9,6 +10,7 @@ import OrderScreen from './screens/OrderScreen';
 import OrderConfirmationScreen from './screens/OrderConfirmationScreen';
 import ProfileScreen from './screens/ProfileScreen';
 import SettingsScreen from './screens/SettingsScreen';
+import WishlistScreen from './screens/WishlistScreen';
 import './App.css';
 
 // Screen names for the router
@@ -21,6 +23,7 @@ const SCREENS = {
   CONFIRMATION: 'confirmation',
   PROFILE: 'profile',
   SETTINGS: 'settings',
+  WISHLIST: 'wishlist',
 };
 
 function AppRouter() {
@@ -83,11 +86,13 @@ function AppRouter() {
     setScreen(SCREENS.SETTINGS);
   };
 
-  const handleShare = () => {
-    const tg = window.Telegram?.WebApp;
-    if (tg?.openTelegramLink) {
-      tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(window.location.href)}&text=${encodeURIComponent('Check out Click Addis! 🛒')}`);
-    }
+  const handleWishlistClick = () => {
+    setScreen(SCREENS.WISHLIST);
+  };
+
+  const handleLogoClick = () => {
+    setScreen(SCREENS.STORE);
+    setSelectedProduct(null);
   };
 
   switch (screen) {
@@ -97,6 +102,7 @@ function AppRouter() {
           onProductSelect={handleProductSelect}
           onCartClick={handleCartClick}
           onProfileClick={handleProfileClick}
+          onLogoClick={handleLogoClick}
         />
       );
 
@@ -113,6 +119,7 @@ function AppRouter() {
           onProductSelect={handleProductSelect}
           onCartClick={handleCartClick}
           onProfileClick={handleProfileClick}
+          onLogoClick={handleLogoClick}
         />
       );
 
@@ -147,9 +154,16 @@ function AppRouter() {
         <ProfileScreen
           onBack={handleBack}
           onCartClick={handleCartClick}
-          onShareClick={handleShare}
+          onShareClick={() => {
+            const tg = window.Telegram?.WebApp;
+            if (tg?.openTelegramLink) {
+              tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(window.location.href)}&text=${encodeURIComponent('Check out Click Addis! 🛒')}`);
+            }
+          }}
           onSettingsClick={handleSettingsClick}
           onProfileClick={handleProfileClick}
+          onWishlistClick={handleWishlistClick}
+          onLogoClick={handleLogoClick}
         />
       );
 
@@ -160,12 +174,22 @@ function AppRouter() {
         />
       );
 
+    case SCREENS.WISHLIST:
+      return (
+        <WishlistScreen
+          onBack={() => setScreen(SCREENS.PROFILE)}
+          onProductSelect={handleProductSelect}
+          onContinueShopping={handleContinueShopping}
+        />
+      );
+
     default:
       return (
         <StoreScreen
           onProductSelect={handleProductSelect}
           onCartClick={handleCartClick}
           onProfileClick={handleProfileClick}
+          onLogoClick={handleLogoClick}
         />
       );
   }
@@ -174,11 +198,13 @@ function AppRouter() {
 export default function App() {
   return (
     <AuthProvider>
-      <CartProvider>
-        <div className="app">
-          <AppRouter />
-        </div>
-      </CartProvider>
+      <WishlistProvider>
+        <CartProvider>
+          <div className="app">
+            <AppRouter />
+          </div>
+        </CartProvider>
+      </WishlistProvider>
     </AuthProvider>
   );
 }

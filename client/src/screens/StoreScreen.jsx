@@ -6,7 +6,7 @@ import './StoreScreen.css';
 
 const CATEGORIES = ['All', 'Phones', 'Accessories', 'Under 5000 Br'];
 
-function StoreScreen({ onProductSelect, onCartClick, onProfileClick }) {
+function StoreScreen({ onProductSelect, onCartClick, onProfileClick, onLogoClick }) {
   const [products, setProducts] = useState([]);
   const [activeCategory, setActiveCategory] = useState('All');
   const [loading, setLoading] = useState(true);
@@ -50,9 +50,19 @@ function StoreScreen({ onProductSelect, onCartClick, onProfileClick }) {
     setActiveCategory(cat);
   }, []);
 
+  const handleHeaderLogoClick = useCallback(() => {
+    setActiveCategory('All');
+    if (onLogoClick) onLogoClick();
+  }, [onLogoClick]);
+
   return (
     <div className="store-screen">
-      <Header onCartClick={onCartClick} onShareClick={handleShare} onProfileClick={onProfileClick} />
+      <Header 
+        onCartClick={onCartClick} 
+        onShareClick={handleShare} 
+        onProfileClick={onProfileClick}
+        onLogoClick={handleHeaderLogoClick}
+      />
 
       {/* Category filter pills */}
       <div className="store-screen__filters">

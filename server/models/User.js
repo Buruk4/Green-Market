@@ -10,6 +10,26 @@ const userSchema = new mongoose.Schema({
   username: String,
   firstName: String,
   photoUrl: String,
+  pickupAddress: {
+    type: String,
+    default: '',
+  },
+  pickupPhone: {
+    type: String,
+    default: '',
+  },
+  wishlist: [{
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Product',
+  }],
+  points: {
+    type: Number,
+    default: 0,
+  },
+  pushNotifications: {
+    type: Boolean,
+    default: true,
+  },
   consentGivenAt: Date,
   createdAt: {
     type: Date,

@@ -4,6 +4,7 @@ const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
+  const [stats, setStats] = useState({ orderCount: 0, wishlistCount: 0, points: 0 });
   const [consented, setConsented] = useState(false);
   const [loading, setLoading] = useState(true);
 
@@ -37,14 +38,55 @@ export function AuthProvider({ children }) {
         // Returning user — skip consent screen
         setUser(data.user);
         setConsented(true);
+        fetchProfileStats();
       }
     } catch (err) {
       console.error('Returning user check failed:', err);
-      // If check fails, will show consent screen as normal
     } finally {
       setLoading(false);
     }
   }
+
+  const fetchProfileStats = useCallback(async () => {
+    try {
+      const API_URL = import.meta.env.VITE_API_URL || '';
+      const res = await fetch(`${API_URL}/api/auth/profile/get`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ initData }),
+      });
+      const data = await res.json();
+      if (res.ok && data.user) {
+        setUser(data.user);
+        if (data.stats) {
+          setStats(data.stats);
+        }
+      }
+    } catch (err) {
+      console.error('Failed to fetch profile stats:', err);
+    }
+  }, [initData]);
+
+  const updateProfile = useCallback(async (profileData) => {
+    try {
+      const API_URL = import.meta.env.VITE_API_URL || '';
+      const res = await fetch(`${API_URL}/api/auth/profile`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ initData, ...profileData }),
+      });
+      const data = await res.json();
+      if (res.ok && data.user) {
+        setUser(data.user);
+        return { success: true, user: data.user };
+      } else {
+        return { success: false, error: data.error || 'Failed to update profile' };
+      }
+    } catch (err) {
+      console.error('Update profile failed:', err);
+      return { success: false, error: 'Network error. Please try again.' };
+    }
+  }, [initData]);
 
   const consent = useCallback(async () => {
     try {
@@ -58,6 +100,7 @@ export function AuthProvider({ children }) {
       if (data.user) {
         setUser(data.user);
         setConsented(true);
+        fetchProfileStats();
       }
     } catch (err) {
       console.error('Consent failed:', err);
@@ -67,10 +110,13 @@ export function AuthProvider({ children }) {
         username: tgUser?.username || 'guest',
         photoUrl: tgUser?.photo_url || '',
         telegramId: tgUser?.id || 0,
+        pickupAddress: '',
+        pickupPhone: '',
+        points: 0,
       });
       setConsented(true);
     }
-  }, [initData, tgUser]);
+  }, [initData, tgUser, fetchProfileStats]);
 
   const signOut = useCallback(() => {
     setUser(null);
@@ -79,14 +125,17 @@ export function AuthProvider({ children }) {
 
   const value = useMemo(() => ({
     user,
+    stats,
     tgUser,
     initData,
     consented,
     loading,
     consent,
     signOut,
+    updateProfile,
+    refreshUser: fetchProfileStats,
     tg,
-  }), [user, tgUser, initData, consented, loading, consent, signOut, tg]);
+  }), [user, stats, tgUser, initData, consented, loading, consent, signOut, updateProfile, fetchProfileStats, tg]);
 
   return (
     <AuthContext.Provider value={value}>

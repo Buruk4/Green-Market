@@ -88,7 +88,20 @@
   color: var(--green-800);
   font-size: 0.85rem;
   line-height: 1.5;
-  margin-bottom: 20px;
+  margin-bottom: 14px;
+}
+
+.order-screen__default-notice {
+  padding: 10px 14px;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: var(--radius-md);
+  color: #166534;
+  font-size: 0.8rem;
+  margin-bottom: 18px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .order-screen__field {

@@ -4,18 +4,21 @@ import { useCart } from '../context/CartContext';
 import './SettingsScreen.css';
 
 export default function SettingsScreen({ onBack }) {
-  const { user, tgUser, signOut } = useAuth();
+  const { user, tgUser, signOut, updateProfile } = useAuth();
   const { clearCart } = useCart();
 
   const firstName = user?.firstName || tgUser?.first_name || 'User';
   const username = user?.username || tgUser?.username || '';
   const photoUrl = user?.photoUrl || tgUser?.photo_url || '';
 
-  // Settings state (persisted to localStorage)
+  // Settings state (persisted to localStorage & server)
   const [language, setLanguage] = useState(() => localStorage.getItem('ca_lang') || 'EN');
   const [currency, setCurrency] = useState(() => localStorage.getItem('ca_currency') || 'Br');
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('ca_dark') === 'true');
-  const [pushNotifications, setPushNotifications] = useState(() => localStorage.getItem('ca_push') !== 'false');
+  const [pushNotifications, setPushNotifications] = useState(() => {
+    if (user && user.pushNotifications !== undefined) return user.pushNotifications;
+    return localStorage.getItem('ca_push') !== 'false';
+  });
   const [biometric, setBiometric] = useState(() => localStorage.getItem('ca_bio') === 'true');
 
   const toggleLanguage = useCallback(() => {
@@ -37,12 +40,14 @@ export default function SettingsScreen({ onBack }) {
     });
   }, []);
 
-  const togglePush = useCallback(() => {
-    setPushNotifications(prev => {
-      localStorage.setItem('ca_push', String(!prev));
-      return !prev;
-    });
-  }, []);
+  const togglePush = useCallback(async () => {
+    const newValue = !pushNotifications;
+    setPushNotifications(newValue);
+    localStorage.setItem('ca_push', String(newValue));
+    if (updateProfile) {
+      await updateProfile({ pushNotifications: newValue });
+    }
+  }, [pushNotifications, updateProfile]);
 
   const toggleBiometric = useCallback(() => {
     setBiometric(prev => {

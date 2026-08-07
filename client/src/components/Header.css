@@ -11,11 +11,37 @@
   z-index: 100;
 }
 
+.header__brand-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+  transition: opacity var(--transition-fast);
+}
+
+.header__brand-btn:hover {
+  opacity: 0.85;
+}
+
 .header__logo-img {
   height: 38px;
   width: 38px;
   border-radius: var(--radius-sm);
   object-fit: cover;
+}
+
+.header__brand-name {
+  font-size: 1.1rem;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+  color: var(--text-primary);
+  background: linear-gradient(135deg, var(--green-600), var(--green-800));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 
 .header__actions {

@@ -1,12 +1,15 @@
 import { useState } from 'react';
 import { useCart } from '../context/CartContext';
+import { useWishlist } from '../context/WishlistContext';
 import './ProductDetailScreen.css';
 
 export default function ProductDetailScreen({ product, onBack, onBuyNow, onCartClick }) {
   const [currentImage, setCurrentImage] = useState(0);
-  const [liked, setLiked] = useState(false);
   const [addedToCart, setAddedToCart] = useState(false);
   const { addItem, itemCount } = useCart();
+  const { isWishlisted, toggleWishlist } = useWishlist();
+
+  const liked = isWishlisted(product._id);
 
   const images = product.images?.length > 0
     ? product.images
@@ -21,6 +24,13 @@ export default function ProductDetailScreen({ product, onBack, onBuyNow, onCartC
   const handleBuyNow = () => {
     addItem(product);
     onBuyNow();
+  };
+
+  const handleShare = () => {
+    const tg = window.Telegram?.WebApp;
+    if (tg?.openTelegramLink) {
+      tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(window.location.href)}&text=${encodeURIComponent(`Check out ${product.name} on Click Addis! 🛒`)}`);
+    }
   };
 
   return (
@@ -41,7 +51,7 @@ export default function ProductDetailScreen({ product, onBack, onBuyNow, onCartC
         </button>
 
         <div className="product-detail__overlay-actions">
-          <button className="product-detail__overlay-btn" aria-label="Share">
+          <button className="product-detail__overlay-btn" onClick={handleShare} aria-label="Share">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
               <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
@@ -49,7 +59,7 @@ export default function ProductDetailScreen({ product, onBack, onBuyNow, onCartC
           </button>
           <button
             className={`product-detail__overlay-btn ${liked ? 'liked' : ''}`}
-            onClick={() => setLiked(!liked)}
+            onClick={() => toggleWishlist(product._id)}
             aria-label="Wishlist"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill={liked ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2">

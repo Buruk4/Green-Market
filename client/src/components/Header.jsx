@@ -3,15 +3,22 @@ import { useCart } from '../context/CartContext';
 import logo from '../assets/logo.jpg';
 import './Header.css';
 
-export default function Header({ onCartClick, onShareClick, onProfileClick }) {
+export default function Header({ onCartClick, onShareClick, onProfileClick, onLogoClick }) {
   const { tgUser } = useAuth();
   const { itemCount, totalPrice } = useCart();
 
   return (
     <header className="header">
-      <div className="header__logo">
-        <img src={logo} alt="Click Addis" className="header__logo-img" />
-      </div>
+      <button 
+        className="header__brand-btn" 
+        onClick={onLogoClick} 
+        aria-label="Go to store"
+      >
+        <div className="header__logo">
+          <img src={logo} alt="Click Addis" className="header__logo-img" />
+        </div>
+        <span className="header__brand-name">Click Addis</span>
+      </button>
 
       <div className="header__actions">
         {/* Share button */}
