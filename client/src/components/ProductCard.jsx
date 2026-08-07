@@ -1,29 +1,35 @@
-import { useState } from 'react';
+import { useState, useCallback, memo } from 'react';
 import './ProductCard.css';
 
-export default function ProductCard({ product, onSelect }) {
+function ProductCard({ product, onSelect }) {
   const [imgLoaded, setImgLoaded] = useState(false);
   const [liked, setLiked] = useState(false);
 
   const mainImage = product.images?.[0] || 'https://via.placeholder.com/300x300?text=No+Image';
 
+  const handleImgLoad = useCallback(() => setImgLoaded(true), []);
+
+  const handleLike = useCallback((e) => {
+    e.stopPropagation();
+    setLiked(prev => !prev);
+  }, []);
+
+  const handleSelect = useCallback(() => onSelect(product), [onSelect, product]);
+
   return (
-    <div className="product-card animate-fade-in-up" onClick={() => onSelect(product)}>
+    <div className="product-card animate-fade-in-up" onClick={handleSelect}>
       <div className="product-card__image-wrap">
         {!imgLoaded && <div className="product-card__skeleton" />}
         <img
           src={mainImage}
           alt={product.name}
           className={`product-card__image ${imgLoaded ? 'loaded' : ''}`}
-          onLoad={() => setImgLoaded(true)}
+          onLoad={handleImgLoad}
           loading="lazy"
         />
         <button
           className={`product-card__heart ${liked ? 'liked' : ''}`}
-          onClick={(e) => {
-            e.stopPropagation();
-            setLiked(!liked);
-          }}
+          onClick={handleLike}
           aria-label={liked ? 'Remove from wishlist' : 'Add to wishlist'}
         >
           <svg width="20" height="20" viewBox="0 0 24 24" fill={liked ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2">
@@ -48,3 +54,5 @@ export default function ProductCard({ product, onSelect }) {
     </div>
   );
 }
+
+export default memo(ProductCard);

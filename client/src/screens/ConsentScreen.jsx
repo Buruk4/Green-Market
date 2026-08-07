@@ -1,4 +1,5 @@
 import { useAuth } from '../context/AuthContext';
+import logo from '../assets/logo.jpg';
 import './ConsentScreen.css';
 
 export default function ConsentScreen() {
@@ -18,7 +19,7 @@ export default function ConsentScreen() {
 
         {/* Logo */}
         <div className="consent-screen__logo">
-          <img src="/green-market-logo.svg" alt="Green Market" />
+          <img src={logo} alt="Click Addis" />
         </div>
 
         {/* Welcome */}

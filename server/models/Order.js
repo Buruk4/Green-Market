@@ -33,6 +33,10 @@ const orderSchema = new mongoose.Schema({
   },
   email: {
     type: String,
+    default: '',
+  },
+  pickupAddress: {
+    type: String,
     required: true,
   },
   note: String,

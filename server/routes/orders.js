@@ -28,7 +28,8 @@ ${itemLines}
 
 Buyer: ${user.firstName}${user.username ? ` (@${user.username})` : ''}
 Phone: ${order.phone}
-Email: ${order.email}
+${order.email ? `Email: ${order.email}` : ''}
+Pickup Address: ${order.pickupAddress}
 ${order.note ? `Note: ${order.note}` : ''}
 
 Reply directly or call to confirm.
@@ -47,7 +48,7 @@ Reply directly or call to confirm.
 router.post('/', verifyTelegram, async (req, res) => {
   try {
     const tgUser = req.telegramUser;
-    const { items, phone, email, note } = req.body;
+    const { items, phone, email, pickupAddress, note } = req.body;
 
     // Validate required fields
     if (!items || !Array.isArray(items) || items.length === 0) {
@@ -56,8 +57,8 @@ router.post('/', verifyTelegram, async (req, res) => {
     if (!phone) {
       return res.status(400).json({ error: 'Phone number is required' });
     }
-    if (!email) {
-      return res.status(400).json({ error: 'Email is required' });
+    if (!pickupAddress || !pickupAddress.trim()) {
+      return res.status(400).json({ error: 'Pickup address is required' });
     }
 
     // Find the user
@@ -92,7 +93,8 @@ router.post('/', verifyTelegram, async (req, res) => {
       items: orderItems,
       totalPrice,
       phone,
-      email,
+      email: email || '',
+      pickupAddress: pickupAddress.trim(),
       note: note || '',
       status: 'new',
     });

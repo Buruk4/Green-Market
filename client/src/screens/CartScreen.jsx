@@ -2,13 +2,13 @@ import Header from '../components/Header';
 import { useCart } from '../context/CartContext';
 import './CartScreen.css';
 
-export default function CartScreen({ onBack, onCheckout, onCartClick }) {
+export default function CartScreen({ onBack, onCheckout, onCartClick, onProfileClick }) {
   const { items, updateQuantity, removeItem, totalPrice } = useCart();
 
   if (items.length === 0) {
     return (
       <div className="cart-screen">
-        <Header onCartClick={onCartClick} />
+        <Header onCartClick={onCartClick} onProfileClick={onProfileClick} />
         <div className="cart-screen__empty">
           <span className="cart-screen__empty-icon">🛒</span>
           <h2>Your cart is empty</h2>
@@ -23,7 +23,7 @@ export default function CartScreen({ onBack, onCheckout, onCartClick }) {
 
   return (
     <div className="cart-screen">
-      <Header onCartClick={onCartClick} />
+      <Header onCartClick={onCartClick} onProfileClick={onProfileClick} />
 
       <div className="cart-screen__content">
         {/* Title */}
@@ -41,7 +41,7 @@ export default function CartScreen({ onBack, onCheckout, onCartClick }) {
           {items.map(({ product, quantity }) => (
             <div key={product._id} className="cart-item">
               <div className="cart-item__image">
-                <img src={product.images?.[0] || 'https://via.placeholder.com/80'} alt={product.name} />
+                <img src={product.images?.[0] || 'https://via.placeholder.com/80'} alt={product.name} loading="lazy" />
               </div>
               <div className="cart-item__info">
                 <h3 className="cart-item__name">{product.name}</h3>

@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
 
 const AuthContext = createContext(null);
 
@@ -18,10 +18,35 @@ export function AuthProvider({ children }) {
       tg.ready();
       tg.expand();
     }
-    setLoading(false);
+
+    // Check if this is a returning user
+    checkReturningUser();
   }, []);
 
-  const consent = async () => {
+  async function checkReturningUser() {
+    try {
+      const API_URL = import.meta.env.VITE_API_URL || '';
+      const res = await fetch(`${API_URL}/api/auth/check`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ initData }),
+      });
+      const data = await res.json();
+
+      if (data.exists && data.user) {
+        // Returning user — skip consent screen
+        setUser(data.user);
+        setConsented(true);
+      }
+    } catch (err) {
+      console.error('Returning user check failed:', err);
+      // If check fails, will show consent screen as normal
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const consent = useCallback(async () => {
     try {
       const API_URL = import.meta.env.VITE_API_URL || '';
       const res = await fetch(`${API_URL}/api/auth/consent`, {
@@ -45,18 +70,26 @@ export function AuthProvider({ children }) {
       });
       setConsented(true);
     }
-  };
+  }, [initData, tgUser]);
+
+  const signOut = useCallback(() => {
+    setUser(null);
+    setConsented(false);
+  }, []);
+
+  const value = useMemo(() => ({
+    user,
+    tgUser,
+    initData,
+    consented,
+    loading,
+    consent,
+    signOut,
+    tg,
+  }), [user, tgUser, initData, consented, loading, consent, signOut, tg]);
 
   return (
-    <AuthContext.Provider value={{
-      user,
-      tgUser,
-      initData,
-      consented,
-      loading,
-      consent,
-      tg,
-    }}>
+    <AuthContext.Provider value={value}>
       {children}
     </AuthContext.Provider>
   );

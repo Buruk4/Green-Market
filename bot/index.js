@@ -9,7 +9,7 @@ const ADMIN_CHAT_ID = process.env.SELLER_TELEGRAM_ID;
 bot.command('start', async (ctx) => {
   await ctx.reply("Let's get started ;)");
   await ctx.reply(
-    "Welcome to Green Market! 🌿\n\nBrowse our latest electronics and place an order — no payment needed here, our team will contact you to confirm.",
+    "Welcome to Click Addis - ክሊክ አዲሰ! 🛒\n\nBrowse our latest electronics and place an order — no payment needed here, our team will contact you to confirm.\n\nOne Click For All Your Electronics",
     {
       reply_markup: {
         inline_keyboard: [[
@@ -27,7 +27,8 @@ async function notifySeller(order, user) {
 
 Buyer: ${user.firstName}${user.username ? ` (@${user.username})` : ''}
 Phone: ${order.phone}
-Email: ${order.email}
+${order.email ? `Email: ${order.email}` : ''}
+${order.pickupAddress ? `Pickup Address: ${order.pickupAddress}` : ''}
 ${order.note ? `Note: ${order.note}` : ''}
 
 Reply directly or call to confirm.
@@ -46,7 +47,7 @@ module.exports = { bot, notifySeller };
 
 // Launch bot
 bot.launch()
-  .then(() => console.log('🤖 Green Market bot is running'))
+  .then(() => console.log('🤖 Click Addis bot is running'))
   .catch((err) => console.error('Bot launch failed:', err));
 
 // Graceful stop

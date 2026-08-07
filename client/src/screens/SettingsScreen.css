@@ -1,0 +1,254 @@
+/* --- Settings Screen --- */
+.settings-screen {
+  min-height: 100vh;
+  background: var(--bg-main);
+}
+
+.settings-screen__header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 16px 12px;
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--gray-100);
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+
+.settings-screen__back {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-full);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--gray-600);
+  background: var(--gray-100);
+  transition: all var(--transition-fast);
+}
+
+.settings-screen__back:hover {
+  background: var(--gray-200);
+}
+
+.settings-screen__title {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.settings-screen__content {
+  padding: 0 0 32px;
+}
+
+/* User card */
+.settings-screen__user-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 16px;
+  padding: 16px 18px;
+  background: var(--bg-card);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.settings-screen__user-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-full);
+  overflow: hidden;
+  border: 2px solid var(--green-400);
+  flex-shrink: 0;
+}
+
+.settings-screen__user-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.settings-screen__avatar-fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--primary-gradient);
+  color: #fff;
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+
+.settings-screen__user-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.settings-screen__user-name {
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--text-primary);
+}
+
+.settings-screen__user-username {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.settings-screen__user-chevron {
+  flex-shrink: 0;
+  color: var(--gray-400);
+}
+
+/* Section */
+.settings-screen__section {
+  margin-top: 24px;
+  padding: 0 16px;
+}
+
+.settings-screen__section-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: var(--text-secondary);
+  margin-bottom: 10px;
+  text-transform: uppercase;
+}
+
+.settings-screen__group {
+  background: var(--bg-card);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+/* Row */
+.settings-screen__row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--gray-100);
+  width: 100%;
+  text-align: left;
+  background: none;
+  cursor: default;
+}
+
+.settings-screen__row:last-child {
+  border-bottom: none;
+}
+
+.settings-screen__row--danger {
+  cursor: pointer;
+  transition: background var(--transition-fast);
+}
+
+.settings-screen__row--danger:hover {
+  background: #fef2f2;
+}
+
+.settings-screen__row--danger:active {
+  background: #fee2e2;
+}
+
+.settings-screen__row-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-full);
+  background: var(--gray-100);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--gray-600);
+  flex-shrink: 0;
+}
+
+.settings-screen__row-icon--danger {
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.settings-screen__row-label {
+  flex: 1;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.settings-screen__row-chevron {
+  flex-shrink: 0;
+  color: var(--gray-400);
+}
+
+/* Toggle pills (Language / Currency) */
+.settings-screen__toggle-pills {
+  display: flex;
+  gap: 0;
+  border-radius: var(--radius-full);
+  background: var(--gray-100);
+  padding: 3px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.settings-screen__pill {
+  padding: 6px 14px;
+  border-radius: var(--radius-full);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--gray-500);
+  transition: all var(--transition-fast);
+}
+
+.settings-screen__pill.active {
+  background: var(--primary);
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(16, 185, 129, 0.25);
+}
+
+/* Toggle switch */
+.settings-screen__switch {
+  width: 48px;
+  height: 28px;
+  border-radius: 14px;
+  background: var(--gray-300);
+  position: relative;
+  cursor: pointer;
+  transition: background var(--transition-fast);
+  flex-shrink: 0;
+  border: none;
+  padding: 0;
+}
+
+.settings-screen__switch.on {
+  background: var(--primary);
+}
+
+.settings-screen__switch-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-full);
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+  transition: transform var(--transition-fast);
+}
+
+.settings-screen__switch.on .settings-screen__switch-thumb {
+  transform: translateX(20px);
+}
+
+/* Version */
+.settings-screen__version {
+  text-align: center;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  margin-top: 32px;
+}

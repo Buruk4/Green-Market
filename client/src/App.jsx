@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
 import ConsentScreen from './screens/ConsentScreen';
@@ -7,6 +7,8 @@ import ProductDetailScreen from './screens/ProductDetailScreen';
 import CartScreen from './screens/CartScreen';
 import OrderScreen from './screens/OrderScreen';
 import OrderConfirmationScreen from './screens/OrderConfirmationScreen';
+import ProfileScreen from './screens/ProfileScreen';
+import SettingsScreen from './screens/SettingsScreen';
 import './App.css';
 
 // Screen names for the router
@@ -17,6 +19,8 @@ const SCREENS = {
   CART: 'cart',
   ORDER: 'order',
   CONFIRMATION: 'confirmation',
+  PROFILE: 'profile',
+  SETTINGS: 'settings',
 };
 
 function AppRouter() {
@@ -29,7 +33,7 @@ function AppRouter() {
     return (
       <div className="app-loading">
         <div className="app-loading__spinner" />
-        <span>Loading Green Market...</span>
+        <span>Loading Click Addis...</span>
       </div>
     );
   }
@@ -71,12 +75,28 @@ function AppRouter() {
     setSelectedProduct(null);
   };
 
+  const handleProfileClick = () => {
+    setScreen(SCREENS.PROFILE);
+  };
+
+  const handleSettingsClick = () => {
+    setScreen(SCREENS.SETTINGS);
+  };
+
+  const handleShare = () => {
+    const tg = window.Telegram?.WebApp;
+    if (tg?.openTelegramLink) {
+      tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(window.location.href)}&text=${encodeURIComponent('Check out Click Addis! 🛒')}`);
+    }
+  };
+
   switch (screen) {
     case SCREENS.STORE:
       return (
         <StoreScreen
           onProductSelect={handleProductSelect}
           onCartClick={handleCartClick}
+          onProfileClick={handleProfileClick}
         />
       );
 
@@ -92,6 +112,7 @@ function AppRouter() {
         <StoreScreen
           onProductSelect={handleProductSelect}
           onCartClick={handleCartClick}
+          onProfileClick={handleProfileClick}
         />
       );
 
@@ -101,6 +122,7 @@ function AppRouter() {
           onBack={handleBack}
           onCheckout={handleCheckout}
           onCartClick={handleCartClick}
+          onProfileClick={handleProfileClick}
         />
       );
 
@@ -120,11 +142,30 @@ function AppRouter() {
         />
       );
 
+    case SCREENS.PROFILE:
+      return (
+        <ProfileScreen
+          onBack={handleBack}
+          onCartClick={handleCartClick}
+          onShareClick={handleShare}
+          onSettingsClick={handleSettingsClick}
+          onProfileClick={handleProfileClick}
+        />
+      );
+
+    case SCREENS.SETTINGS:
+      return (
+        <SettingsScreen
+          onBack={() => setScreen(SCREENS.PROFILE)}
+        />
+      );
+
     default:
       return (
         <StoreScreen
           onProductSelect={handleProductSelect}
           onCartClick={handleCartClick}
+          onProfileClick={handleProfileClick}
         />
       );
   }

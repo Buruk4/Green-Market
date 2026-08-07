@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import './OrderScreen.css';
@@ -7,12 +7,13 @@ export default function OrderScreen({ onBack, onOrderComplete }) {
   const { initData, tg } = useAuth();
   const { items, totalPrice, clearCart } = useCart();
   const [phone, setPhone] = useState('');
+  const [pickupAddress, setPickupAddress] = useState('');
   const [email, setEmail] = useState('');
   const [note, setNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
-  const handleRequestContact = () => {
+  const handleRequestContact = useCallback(() => {
     if (tg?.requestContact) {
       tg.requestContact((shared, contact) => {
         if (shared && contact?.phone_number) {
@@ -20,9 +21,9 @@ export default function OrderScreen({ onBack, onOrderComplete }) {
         }
       });
     }
-  };
+  }, [tg]);
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = useCallback(async (e) => {
     e.preventDefault();
     setError('');
 
@@ -30,8 +31,8 @@ export default function OrderScreen({ onBack, onOrderComplete }) {
       setError('Phone number is required');
       return;
     }
-    if (!email.trim() || !email.includes('@')) {
-      setError('A valid email is required');
+    if (!pickupAddress.trim()) {
+      setError('Pickup address is required');
       return;
     }
 
@@ -50,6 +51,7 @@ export default function OrderScreen({ onBack, onOrderComplete }) {
           initData,
           items: orderItems,
           phone: phone.trim(),
+          pickupAddress: pickupAddress.trim(),
           email: email.trim(),
           note: note.trim(),
         }),
@@ -68,7 +70,7 @@ export default function OrderScreen({ onBack, onOrderComplete }) {
     } finally {
       setSubmitting(false);
     }
-  };
+  }, [phone, pickupAddress, email, note, items, initData, clearCart, onOrderComplete]);
 
   return (
     <div className="order-screen animate-fade-in">
@@ -127,14 +129,25 @@ export default function OrderScreen({ onBack, onOrderComplete }) {
         </div>
 
         <div className="order-screen__field">
-          <label className="order-screen__label">EMAIL ADDRESS</label>
+          <label className="order-screen__label">PICKUP ADDRESS</label>
+          <input
+            type="text"
+            className="order-screen__input"
+            placeholder="Enter your pickup address"
+            value={pickupAddress}
+            onChange={(e) => setPickupAddress(e.target.value)}
+            required
+          />
+        </div>
+
+        <div className="order-screen__field">
+          <label className="order-screen__label">EMAIL ADDRESS (OPTIONAL)</label>
           <input
             type="email"
             className="order-screen__input"
             placeholder="you@example.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            required
           />
         </div>
 

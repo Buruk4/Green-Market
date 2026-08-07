@@ -41,7 +41,10 @@
 }
 
 .consent-screen__logo img {
-  height: 48px;
+  height: 64px;
+  width: 64px;
+  border-radius: var(--radius-md);
+  object-fit: cover;
   margin-bottom: 16px;
 }
 

@@ -13,7 +13,9 @@
 
 .header__logo-img {
   height: 38px;
-  width: auto;
+  width: 38px;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
 }
 
 .header__actions {
@@ -76,6 +78,23 @@
   align-items: center;
   justify-content: center;
   animation: scaleIn 0.2s ease;
+}
+
+.header__avatar-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  border-radius: var(--radius-full);
+  transition: transform var(--transition-fast);
+}
+
+.header__avatar-btn:hover {
+  transform: scale(1.05);
+}
+
+.header__avatar-btn:active {
+  transform: scale(0.95);
 }
 
 .header__avatar {

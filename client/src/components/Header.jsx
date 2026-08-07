@@ -1,15 +1,16 @@
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
+import logo from '../assets/logo.jpg';
 import './Header.css';
 
-export default function Header({ onCartClick, onShareClick }) {
+export default function Header({ onCartClick, onShareClick, onProfileClick }) {
   const { tgUser } = useAuth();
   const { itemCount, totalPrice } = useCart();
 
   return (
     <header className="header">
       <div className="header__logo">
-        <img src="/green-market-logo.svg" alt="Green Market" className="header__logo-img" />
+        <img src={logo} alt="Click Addis" className="header__logo-img" />
       </div>
 
       <div className="header__actions">
@@ -38,16 +39,22 @@ export default function Header({ onCartClick, onShareClick }) {
           )}
         </button>
 
-        {/* Profile avatar */}
-        <div className="header__avatar">
-          {tgUser?.photo_url ? (
-            <img src={tgUser.photo_url} alt={tgUser.first_name} />
-          ) : (
-            <span className="header__avatar-fallback">
-              {(tgUser?.first_name || 'G').charAt(0)}
-            </span>
-          )}
-        </div>
+        {/* Profile avatar — clickable */}
+        <button
+          className="header__avatar-btn"
+          onClick={onProfileClick}
+          aria-label="Profile"
+        >
+          <div className="header__avatar">
+            {tgUser?.photo_url ? (
+              <img src={tgUser.photo_url} alt={tgUser.first_name} />
+            ) : (
+              <span className="header__avatar-fallback">
+                {(tgUser?.first_name || 'G').charAt(0)}
+              </span>
+            )}
+          </div>
+        </button>
       </div>
     </header>
   );

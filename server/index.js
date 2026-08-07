@@ -26,7 +26,7 @@ app.use('/api/orders', orderRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', service: 'Green Market API' });
+  res.json({ status: 'ok', service: 'Click Addis API' });
 });
 
 // Connect to MongoDB, configure bot, then start Express
@@ -42,7 +42,7 @@ mongoose.connect(process.env.MONGODB_URI)
       bot.command('start', async (ctx) => {
         await ctx.reply("Let's get started ;)");
         await ctx.reply(
-          "Welcome to Green Market! 🌿\n\nBrowse our latest electronics and place an order — no payment needed here, our team will contact you to confirm.",
+          "Welcome to Click Addis - ክሊክ አዲሰ! 🛒\n\nBrowse our latest electronics and place an order — no payment needed here, our team will contact you to confirm.\n\nOne Click For All Your Electronics",
           {
             reply_markup: {
               inline_keyboard: [[
@@ -80,7 +80,7 @@ mongoose.connect(process.env.MONGODB_URI)
 
     // Start Express server AFTER webhook route is attached
     app.listen(PORT, () => {
-      console.log(`🚀 Green Market API running on port ${PORT}`);
+      console.log(`🚀 Click Addis API running on port ${PORT}`);
     });
   })
   .catch((err) => {

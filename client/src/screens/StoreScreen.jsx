@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo, useCallback, memo } from 'react';
 import Header from '../components/Header';
 import ProductCard from '../components/ProductCard';
 import { useCart } from '../context/CartContext';
@@ -6,7 +6,7 @@ import './StoreScreen.css';
 
 const CATEGORIES = ['All', 'Phones', 'Accessories', 'Under 5000 Br'];
 
-export default function StoreScreen({ onProductSelect, onCartClick }) {
+function StoreScreen({ onProductSelect, onCartClick, onProfileClick }) {
   const [products, setProducts] = useState([]);
   const [activeCategory, setActiveCategory] = useState('All');
   const [loading, setLoading] = useState(true);
@@ -25,29 +25,34 @@ export default function StoreScreen({ onProductSelect, onCartClick }) {
       setProducts(data.products || []);
     } catch (err) {
       console.error('Failed to fetch products:', err);
-      // Demo fallback
       setProducts([]);
     } finally {
       setLoading(false);
     }
   }
 
-  const filteredProducts = products.filter((p) => {
-    if (activeCategory === 'All') return true;
-    if (activeCategory === 'Under 5000 Br') return p.price < 5000;
-    return p.category === activeCategory;
-  });
+  const filteredProducts = useMemo(() => {
+    return products.filter((p) => {
+      if (activeCategory === 'All') return true;
+      if (activeCategory === 'Under 5000 Br') return p.price < 5000;
+      return p.category === activeCategory;
+    });
+  }, [products, activeCategory]);
 
-  const handleShare = () => {
+  const handleShare = useCallback(() => {
     const tg = window.Telegram?.WebApp;
     if (tg?.openTelegramLink) {
-      tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(window.location.href)}&text=${encodeURIComponent('Check out Green Market! 🌿')}`);
+      tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(window.location.href)}&text=${encodeURIComponent('Check out Click Addis! 🛒')}`);
     }
-  };
+  }, []);
+
+  const handleCategoryClick = useCallback((cat) => {
+    setActiveCategory(cat);
+  }, []);
 
   return (
     <div className="store-screen">
-      <Header onCartClick={onCartClick} onShareClick={handleShare} />
+      <Header onCartClick={onCartClick} onShareClick={handleShare} onProfileClick={onProfileClick} />
 
       {/* Category filter pills */}
       <div className="store-screen__filters">
@@ -56,7 +61,7 @@ export default function StoreScreen({ onProductSelect, onCartClick }) {
             <button
               key={cat}
               className={`store-screen__pill ${activeCategory === cat ? 'active' : ''}`}
-              onClick={() => setActiveCategory(cat)}
+              onClick={() => handleCategoryClick(cat)}
             >
               {cat}
             </button>
@@ -67,7 +72,6 @@ export default function StoreScreen({ onProductSelect, onCartClick }) {
       {/* Product grid */}
       <div className="store-screen__grid stagger-children">
         {loading ? (
-          // Skeleton loaders
           Array.from({ length: 4 }).map((_, i) => (
             <div key={i} className="product-card-skeleton">
               <div className="product-card-skeleton__img" />
@@ -103,3 +107,5 @@ export default function StoreScreen({ onProductSelect, onCartClick }) {
     </div>
   );
 }
+
+export default memo(StoreScreen);
