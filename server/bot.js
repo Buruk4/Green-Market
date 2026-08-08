@@ -22,6 +22,8 @@ if (ADMIN_CHAT_ID && !isNaN(Number(ADMIN_CHAT_ID))) {
   bot.telegram.setMyCommands([
     { command: 'start', description: 'Open Click Addis Store' },
     { command: 'addproduct', description: 'Admin: Add a new product' },
+    { command: 'editproduct', description: 'Admin: Edit an existing product' },
+    { command: 'deleteproduct', description: 'Admin: Delete a product' },
     { command: 'cancel', description: 'Cancel current action' },
   ], { scope: { type: 'chat', chat_id: Number(ADMIN_CHAT_ID) } }).catch(() => {});
 }
@@ -46,9 +48,10 @@ async function handleStart(ctx) {
 
   if (isUserAdmin) {
     await ctx.reply(
-      "👑 Admin Mode Activated\nUse the button below or type /addproduct to list new products in the store:",
+      "👑 Admin Mode Activated\nUse the buttons below to manage your store:",
       Markup.keyboard([
-        ['➕ Add Product', '🛒 Open Store'],
+        ['➕ Add Product', '✏️ Edit Product'],
+        ['🗑️ Delete Product', '🛒 Open Store'],
       ]).resize()
     );
   }
@@ -61,7 +64,7 @@ bot.command('cancel', async (ctx) => {
   if (!isAdmin(ctx)) return;
   if (adminSessions.has(ctx.chat.id)) {
     adminSessions.delete(ctx.chat.id);
-    await ctx.reply('❌ Product creation cancelled.');
+    await ctx.reply('❌ Action cancelled.');
   } else {
     await ctx.reply('Nothing to cancel.');
   }
@@ -88,6 +91,293 @@ bot.hears('🛒 Open Store', (ctx) => {
       inline_keyboard: [[{ text: '🛒 View Store', web_app: { url: MINI_APP_URL } }]]
     }
   });
+});
+
+// ─── Delete Product Wizard ───────────────────────────────────────
+async function startDeleteProductWizard(ctx) {
+  if (!isAdmin(ctx)) return;
+  adminSessions.set(ctx.chat.id, { step: 'DELETE_SEARCH', data: {} });
+  await ctx.reply(
+    "🗑️ *Delete Product*\n\nType the product name (or part of it) to search:",
+    { parse_mode: 'Markdown' }
+  );
+}
+
+bot.command('deleteproduct', startDeleteProductWizard);
+bot.hears('🗑️ Delete Product', startDeleteProductWizard);
+
+// ─── Edit Product Wizard ─────────────────────────────────────────
+async function startEditProductWizard(ctx) {
+  if (!isAdmin(ctx)) return;
+  adminSessions.set(ctx.chat.id, { step: 'EDIT_SEARCH', data: {} });
+  await ctx.reply(
+    "✏️ *Edit Product*\n\nType the product name (or part of it) to search:",
+    { parse_mode: 'Markdown' }
+  );
+}
+
+bot.command('editproduct', startEditProductWizard);
+bot.hears('✏️ Edit Product', startEditProductWizard);
+
+// ─── Delete: product selection callback ──────────────────────────
+bot.action(/^del_select_(.+)$/, async (ctx) => {
+  if (!isAdmin(ctx)) return;
+  const session = adminSessions.get(ctx.chat.id);
+  if (!session || session.step !== 'DELETE_SEARCH') return;
+
+  const productId = ctx.match[1];
+  try {
+    const product = await Product.findById(productId);
+    if (!product) {
+      await ctx.answerCbQuery('Product not found');
+      return;
+    }
+
+    session.step = 'DELETE_CONFIRM';
+    session.data.productId = productId;
+    session.data.productName = product.name;
+
+    await ctx.answerCbQuery();
+    await ctx.reply(
+      `⚠️ *Are you sure you want to delete this product?*\n\n` +
+      `📦 *${product.name}*\n` +
+      `💰 Br ${product.price.toLocaleString()}\n` +
+      `🏷️ ${product.category}\n\n` +
+      `_This action cannot be undone._`,
+      {
+        parse_mode: 'Markdown',
+        ...Markup.inlineKeyboard([
+          [Markup.button.callback('✅ Yes, Delete', `del_confirm_${productId}`)],
+          [Markup.button.callback('❌ Cancel', 'del_cancel')],
+        ])
+      }
+    );
+  } catch (err) {
+    console.error('Delete select error:', err);
+    await ctx.answerCbQuery('Error loading product');
+  }
+});
+
+// ─── Delete: confirm callback ────────────────────────────────────
+bot.action(/^del_confirm_(.+)$/, async (ctx) => {
+  if (!isAdmin(ctx)) return;
+  const productId = ctx.match[1];
+
+  try {
+    const product = await Product.findByIdAndDelete(productId);
+    adminSessions.delete(ctx.chat.id);
+    await ctx.answerCbQuery('Deleted!');
+
+    if (product) {
+      await ctx.reply(
+        `🗑️ *Product Deleted Successfully*\n\n` +
+        `📦 ${product.name} has been removed from the store.`,
+        { parse_mode: 'Markdown' }
+      );
+    } else {
+      await ctx.reply('Product was already deleted.');
+    }
+  } catch (err) {
+    console.error('Delete confirm error:', err);
+    await ctx.reply(`❌ Error deleting product: ${err.message}`);
+    adminSessions.delete(ctx.chat.id);
+  }
+});
+
+bot.action('del_cancel', async (ctx) => {
+  if (!isAdmin(ctx)) return;
+  adminSessions.delete(ctx.chat.id);
+  await ctx.answerCbQuery('Cancelled');
+  await ctx.reply('❌ Deletion cancelled.');
+});
+
+// ─── Edit: product selection callback ────────────────────────────
+bot.action(/^edit_select_(.+)$/, async (ctx) => {
+  if (!isAdmin(ctx)) return;
+  const session = adminSessions.get(ctx.chat.id);
+  if (!session || session.step !== 'EDIT_SEARCH') return;
+
+  const productId = ctx.match[1];
+  try {
+    const product = await Product.findById(productId);
+    if (!product) {
+      await ctx.answerCbQuery('Product not found');
+      return;
+    }
+
+    session.step = 'EDIT_FIELD';
+    session.data.productId = productId;
+    session.data.productName = product.name;
+
+    await ctx.answerCbQuery();
+    await ctx.reply(
+      `✏️ *Editing: ${product.name}*\n\n` +
+      `📦 *Name*: ${product.name}\n` +
+      `💰 *Price*: Br ${product.price.toLocaleString()}\n` +
+      `🏷️ *Category*: ${product.category}\n` +
+      `📝 *Description*: ${product.description || 'None'}\n` +
+      `🖼️ *Images*: ${product.images.length} photo(s)\n` +
+      `📦 *In Stock*: ${product.inStock ? 'Yes ✅' : 'No ❌'}\n\n` +
+      `Which field would you like to edit?`,
+      {
+        parse_mode: 'Markdown',
+        ...Markup.inlineKeyboard([
+          [Markup.button.callback('📦 Name', `edit_field_name_${productId}`), Markup.button.callback('💰 Price', `edit_field_price_${productId}`)],
+          [Markup.button.callback('🏷️ Category', `edit_field_category_${productId}`), Markup.button.callback('📝 Description', `edit_field_description_${productId}`)],
+          [Markup.button.callback('🖼️ Images', `edit_field_images_${productId}`), Markup.button.callback('📦 Stock Status', `edit_field_inStock_${productId}`)],
+          [Markup.button.callback('❌ Cancel', 'edit_cancel')],
+        ])
+      }
+    );
+  } catch (err) {
+    console.error('Edit select error:', err);
+    await ctx.answerCbQuery('Error loading product');
+  }
+});
+
+// ─── Edit: field selection callback ──────────────────────────────
+bot.action(/^edit_field_(\w+)_(.+)$/, async (ctx) => {
+  if (!isAdmin(ctx)) return;
+  const session = adminSessions.get(ctx.chat.id);
+  if (!session || session.step !== 'EDIT_FIELD') return;
+
+  const field = ctx.match[1];
+  const productId = ctx.match[2];
+
+  session.data.productId = productId;
+  session.data.editField = field;
+
+  await ctx.answerCbQuery();
+
+  // For stock status, toggle immediately
+  if (field === 'inStock') {
+    try {
+      const product = await Product.findById(productId);
+      if (!product) {
+        await ctx.reply('Product not found.');
+        adminSessions.delete(ctx.chat.id);
+        return;
+      }
+      product.inStock = !product.inStock;
+      await product.save();
+      adminSessions.delete(ctx.chat.id);
+      await ctx.reply(
+        `✅ *Stock status updated!*\n\n` +
+        `📦 ${product.name} is now *${product.inStock ? 'In Stock ✅' : 'Out of Stock ❌'}*`,
+        { parse_mode: 'Markdown' }
+      );
+    } catch (err) {
+      console.error('Toggle stock error:', err);
+      await ctx.reply(`❌ Error: ${err.message}`);
+      adminSessions.delete(ctx.chat.id);
+    }
+    return;
+  }
+
+  // For images, start a mini image upload session
+  if (field === 'images') {
+    session.step = 'EDIT_IMAGES';
+    session.data.newImages = [];
+    await ctx.reply(
+      `🖼️ *Send new images* for this product.\n\n` +
+      `Send photos or paste image URLs. When done, tap *Done Uploading*.\n` +
+      `This will *replace* all existing images.`,
+      {
+        parse_mode: 'Markdown',
+        ...Markup.inlineKeyboard([
+          [Markup.button.callback('✅ Done Uploading', 'edit_images_done')],
+          [Markup.button.callback('❌ Cancel', 'edit_cancel')],
+        ])
+      }
+    );
+    return;
+  }
+
+  // For category, show category buttons
+  if (field === 'category') {
+    session.step = 'EDIT_VALUE';
+    await ctx.reply(
+      `🏷️ Choose or type a new *Category*:`,
+      {
+        parse_mode: 'Markdown',
+        ...Markup.inlineKeyboard([
+          [Markup.button.callback('📱 Phones', 'edit_cat_Phones'), Markup.button.callback('🎧 Accessories', 'edit_cat_Accessories')],
+          [Markup.button.callback('💻 Electronics', 'edit_cat_Electronics'), Markup.button.callback('📦 Other', 'edit_cat_Other')],
+        ])
+      }
+    );
+    return;
+  }
+
+  // For other fields, ask for text input
+  const fieldLabels = { name: 'Name', price: 'Price (number only)', description: 'Description' };
+  session.step = 'EDIT_VALUE';
+  await ctx.reply(
+    `Enter the new *${fieldLabels[field] || field}*:`,
+    { parse_mode: 'Markdown' }
+  );
+});
+
+// ─── Edit: category selection callback ───────────────────────────
+bot.action(/^edit_cat_(.+)$/, async (ctx) => {
+  if (!isAdmin(ctx)) return;
+  const session = adminSessions.get(ctx.chat.id);
+  if (!session || session.step !== 'EDIT_VALUE' || session.data.editField !== 'category') return;
+
+  const newCategory = ctx.match[1];
+  try {
+    const product = await Product.findByIdAndUpdate(
+      session.data.productId,
+      { category: newCategory },
+      { new: true }
+    );
+    adminSessions.delete(ctx.chat.id);
+    await ctx.answerCbQuery(`Category set to ${newCategory}`);
+    await ctx.reply(
+      `✅ *Category updated!*\n\n📦 ${product.name} → 🏷️ *${newCategory}*`,
+      { parse_mode: 'Markdown' }
+    );
+  } catch (err) {
+    console.error('Edit category error:', err);
+    await ctx.reply(`❌ Error: ${err.message}`);
+    adminSessions.delete(ctx.chat.id);
+  }
+});
+
+// ─── Edit: done uploading images callback ────────────────────────
+bot.action('edit_images_done', async (ctx) => {
+  if (!isAdmin(ctx)) return;
+  const session = adminSessions.get(ctx.chat.id);
+  if (!session || session.step !== 'EDIT_IMAGES') return;
+
+  const images = session.data.newImages && session.data.newImages.length > 0
+    ? session.data.newImages
+    : ['https://via.placeholder.com/600x600?text=No+Image'];
+
+  try {
+    const product = await Product.findByIdAndUpdate(
+      session.data.productId,
+      { images },
+      { new: true }
+    );
+    adminSessions.delete(ctx.chat.id);
+    await ctx.answerCbQuery();
+    await ctx.reply(
+      `✅ *Images updated!*\n\n📦 ${product.name} now has *${images.length}* image(s).`,
+      { parse_mode: 'Markdown' }
+    );
+  } catch (err) {
+    console.error('Edit images error:', err);
+    await ctx.reply(`❌ Error: ${err.message}`);
+    adminSessions.delete(ctx.chat.id);
+  }
+});
+
+bot.action('edit_cancel', async (ctx) => {
+  if (!isAdmin(ctx)) return;
+  adminSessions.delete(ctx.chat.id);
+  await ctx.answerCbQuery('Cancelled');
+  await ctx.reply('❌ Edit cancelled.');
 });
 
 // Category callback buttons
@@ -129,10 +419,10 @@ bot.action('clear_photos', async (ctx) => {
 });
 
 // Photo handler for Step 5 — supports MULTIPLE photos
-bot.on('photo', async (ctx) => {
-  if (!isAdmin(ctx)) return;
+bot.on('photo', async (ctx, next) => {
+  if (!isAdmin(ctx)) return next();
   const session = adminSessions.get(ctx.chat.id);
-  if (!session || session.step !== 'IMAGE') return;
+  if (!session || session.step !== 'IMAGE') return next();
 
   try {
     const photo = ctx.message.photo[ctx.message.photo.length - 1];
@@ -174,6 +464,7 @@ bot.on('text', async (ctx, next) => {
   if (!session) return next();
 
   switch (session.step) {
+    // ─── Add Product wizard steps ──────────────────────────
     case 'NAME': {
       if (!text) return ctx.reply('Please enter a valid product name.');
       session.data.name = text;
@@ -259,9 +550,199 @@ bot.on('text', async (ctx, next) => {
       break;
     }
 
+    // ─── Delete Product: search step ───────────────────────
+    case 'DELETE_SEARCH': {
+      try {
+        const results = await Product.find(
+          { name: { $regex: text, $options: 'i' } }
+        ).limit(5).select('name price category');
+
+        if (results.length === 0) {
+          await ctx.reply('❌ No products found. Try a different search term:');
+          return;
+        }
+
+        const buttons = results.map((p) => [
+          Markup.button.callback(
+            `${p.name} — Br ${p.price.toLocaleString()}`,
+            `del_select_${p._id}`
+          )
+        ]);
+        buttons.push([Markup.button.callback('❌ Cancel', 'del_cancel')]);
+
+        await ctx.reply(
+          `🔍 Found *${results.length}* product(s). Select one to delete:`,
+          {
+            parse_mode: 'Markdown',
+            ...Markup.inlineKeyboard(buttons)
+          }
+        );
+      } catch (err) {
+        console.error('Delete search error:', err);
+        await ctx.reply(`❌ Search error: ${err.message}`);
+      }
+      break;
+    }
+
+    // ─── Edit Product: search step ────────────────────────
+    case 'EDIT_SEARCH': {
+      try {
+        const results = await Product.find(
+          { name: { $regex: text, $options: 'i' } }
+        ).limit(5).select('name price category');
+
+        if (results.length === 0) {
+          await ctx.reply('❌ No products found. Try a different search term:');
+          return;
+        }
+
+        const buttons = results.map((p) => [
+          Markup.button.callback(
+            `${p.name} — Br ${p.price.toLocaleString()}`,
+            `edit_select_${p._id}`
+          )
+        ]);
+        buttons.push([Markup.button.callback('❌ Cancel', 'edit_cancel')]);
+
+        await ctx.reply(
+          `🔍 Found *${results.length}* product(s). Select one to edit:`,
+          {
+            parse_mode: 'Markdown',
+            ...Markup.inlineKeyboard(buttons)
+          }
+        );
+      } catch (err) {
+        console.error('Edit search error:', err);
+        await ctx.reply(`❌ Search error: ${err.message}`);
+      }
+      break;
+    }
+
+    // ─── Edit Product: value input step ───────────────────
+    case 'EDIT_VALUE': {
+      const field = session.data.editField;
+      let updateData = {};
+
+      if (field === 'name') {
+        if (!text) return ctx.reply('Please enter a valid name.');
+        updateData.name = text;
+      } else if (field === 'price') {
+        const price = parseFloat(text.replace(/[^0-9.]/g, ''));
+        if (isNaN(price) || price <= 0) {
+          return ctx.reply('⚠️ Invalid price. Please enter a positive number:');
+        }
+        updateData.price = price;
+      } else if (field === 'category') {
+        if (!text) return ctx.reply('Please enter a category.');
+        updateData.category = text;
+      } else if (field === 'description') {
+        updateData.description = text.toLowerCase() === 'skip' ? '' : text;
+      }
+
+      try {
+        const product = await Product.findByIdAndUpdate(
+          session.data.productId,
+          updateData,
+          { new: true }
+        );
+        adminSessions.delete(ctx.chat.id);
+
+        const fieldLabels = { name: 'Name', price: 'Price', category: 'Category', description: 'Description' };
+        const displayValue = field === 'price'
+          ? `Br ${product.price.toLocaleString()}`
+          : updateData[field] || 'None';
+
+        await ctx.reply(
+          `✅ *${fieldLabels[field]} updated!*\n\n📦 ${product.name} → *${displayValue}*`,
+          { parse_mode: 'Markdown' }
+        );
+      } catch (err) {
+        console.error('Edit value error:', err);
+        await ctx.reply(`❌ Error: ${err.message}`);
+        adminSessions.delete(ctx.chat.id);
+      }
+      break;
+    }
+
+    // ─── Edit Product: image upload step ──────────────────
+    case 'EDIT_IMAGES': {
+      if (text.toLowerCase() === 'done') {
+        // Trigger the done handler
+        const images = session.data.newImages && session.data.newImages.length > 0
+          ? session.data.newImages
+          : ['https://via.placeholder.com/600x600?text=No+Image'];
+        try {
+          const product = await Product.findByIdAndUpdate(
+            session.data.productId,
+            { images },
+            { new: true }
+          );
+          adminSessions.delete(ctx.chat.id);
+          await ctx.reply(
+            `✅ *Images updated!*\n\n📦 ${product.name} now has *${images.length}* image(s).`,
+            { parse_mode: 'Markdown' }
+          );
+        } catch (err) {
+          console.error('Edit images error:', err);
+          await ctx.reply(`❌ Error: ${err.message}`);
+          adminSessions.delete(ctx.chat.id);
+        }
+      } else if (text.startsWith('http://') || text.startsWith('https://')) {
+        if (!Array.isArray(session.data.newImages)) session.data.newImages = [];
+        session.data.newImages.push(text);
+        const count = session.data.newImages.length;
+        await ctx.reply(
+          `🔗 *Image URL #${count} added!*\nSend more or tap *Done Uploading*:`,
+          {
+            parse_mode: 'Markdown',
+            ...Markup.inlineKeyboard([
+              [Markup.button.callback(`✅ Done Uploading (${count} image${count === 1 ? '' : 's'})`, 'edit_images_done')],
+              [Markup.button.callback('❌ Cancel', 'edit_cancel')],
+            ])
+          }
+        );
+      } else {
+        await ctx.reply("Send a photo, an image URL, or type 'done' to finish.");
+      }
+      break;
+    }
+
     default:
       return next();
   }
+});
+
+// Photo handler for EDIT_IMAGES step
+bot.on('photo', async (ctx, next) => {
+  if (!isAdmin(ctx)) return next();
+  const session = adminSessions.get(ctx.chat.id);
+  if (!session) return next();
+
+  if (session.step === 'EDIT_IMAGES') {
+    try {
+      const photo = ctx.message.photo[ctx.message.photo.length - 1];
+      const fileLink = await ctx.telegram.getFileLink(photo.file_id);
+      if (!Array.isArray(session.data.newImages)) session.data.newImages = [];
+      session.data.newImages.push(fileLink.href);
+      const count = session.data.newImages.length;
+      await ctx.reply(
+        `📸 *Photo #${count} added!*\nSend more or tap *Done Uploading*:`,
+        {
+          parse_mode: 'Markdown',
+          ...Markup.inlineKeyboard([
+            [Markup.button.callback(`✅ Done Uploading (${count} photo${count === 1 ? '' : 's'})`, 'edit_images_done')],
+            [Markup.button.callback('❌ Cancel', 'edit_cancel')],
+          ])
+        }
+      );
+    } catch (err) {
+      console.error('Edit photo error:', err);
+      await ctx.reply('❌ Failed to process image. Please try again.');
+    }
+    return; // Don't fall through to the add-product photo handler
+  }
+
+  return next();
 });
 
 // Helper to save product to MongoDB

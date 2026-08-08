@@ -4,11 +4,12 @@ import ProductCard from '../components/ProductCard';
 import { useCart } from '../context/CartContext';
 import './StoreScreen.css';
 
-const CATEGORIES = ['All', 'Phones', 'Accessories', 'Under 5000 Br'];
+const CATEGORIES = ['All','New Arrivals', 'Phones', 'Accessories', 'Under 5000 Br'];
 
 function StoreScreen({ onProductSelect, onCartClick, onProfileClick, onLogoClick }) {
   const [products, setProducts] = useState([]);
   const [activeCategory, setActiveCategory] = useState('All');
+  const [arrivalDays, setArrivalDays] = useState(7);
   const [loading, setLoading] = useState(true);
   const { itemCount, totalPrice } = useCart();
 
@@ -32,12 +33,20 @@ function StoreScreen({ onProductSelect, onCartClick, onProfileClick, onLogoClick
   }
 
   const filteredProducts = useMemo(() => {
-    return products.filter((p) => {
+    let result = products.filter((p) => {
       if (activeCategory === 'All') return true;
+      if (activeCategory === 'New Arrivals') {
+        const cutoff = Date.now() - arrivalDays * 24 * 60 * 60 * 1000;
+        return new Date(p.createdAt).getTime() >= cutoff;
+      }
       if (activeCategory === 'Under 5000 Br') return p.price < 5000;
       return p.category === activeCategory;
     });
-  }, [products, activeCategory]);
+    if (activeCategory === 'New Arrivals') {
+      result.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    }
+    return result;
+  }, [products, activeCategory, arrivalDays]);
 
   const handleShare = useCallback(() => {
     const tg = window.Telegram?.WebApp;
@@ -78,6 +87,21 @@ function StoreScreen({ onProductSelect, onCartClick, onProfileClick, onLogoClick
           ))}
         </div>
       </div>
+
+      {/* Timeframe sub-pills for New Arrivals */}
+      {activeCategory === 'New Arrivals' && (
+        <div className="store-screen__sub-filters">
+          {[7, 14, 30].map((d) => (
+            <button
+              key={d}
+              className={`store-screen__sub-pill ${arrivalDays === d ? 'active' : ''}`}
+              onClick={() => setArrivalDays(d)}
+            >
+              {d} Days
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Product grid */}
       <div className="store-screen__grid stagger-children">

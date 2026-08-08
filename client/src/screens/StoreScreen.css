@@ -45,6 +45,41 @@
   border-color: var(--gray-900);
 }
 
+/* New Arrivals Timeframe Sub-Pills */
+.store-screen__sub-filters {
+  display: flex;
+  gap: 6px;
+  padding: 4px 16px 8px;
+  animation: slideDown 0.25s ease-out;
+}
+
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.store-screen__sub-pill {
+  padding: 5px 14px;
+  border-radius: var(--radius-full);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--gray-500);
+  background: transparent;
+  border: 1.5px solid var(--gray-200);
+  transition: all var(--transition-fast);
+}
+
+.store-screen__sub-pill:hover {
+  border-color: var(--green-300);
+  color: var(--green-600);
+}
+
+.store-screen__sub-pill.active {
+  background: var(--green-600, #16a34a);
+  color: #fff;
+  border-color: var(--green-600, #16a34a);
+}
+
 /* Product Grid */
 .store-screen__grid {
   display: grid;
