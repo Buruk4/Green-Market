@@ -95,13 +95,13 @@ export default function ProfileScreen({
     }
   };
 
-  // Admin TG contact: @Buruk6
+  // Admin TG contact
   const handleMessageAdmin = () => {
     const tg = window.Telegram?.WebApp;
     if (tg?.openTelegramLink) {
-      tg.openTelegramLink('https://t.me/Buruk6');
+      tg.openTelegramLink('https://t.me/@ClickAddisAdmin');
     } else {
-      window.open('https://t.me/Buruk6', '_blank');
+      window.open('https://t.me/@ClickAddisAdmin', '_blank');
     }
   };
 
@@ -136,7 +136,7 @@ export default function ProfileScreen({
         </svg>
       ),
       title: 'Help & Support',
-      subtitle: 'Message Admin on Telegram (@Buruk6)',
+      subtitle: 'Message Admin on Telegram (@ClickAddisAdmin)',
       action: handleMessageAdmin,
     },
     {
